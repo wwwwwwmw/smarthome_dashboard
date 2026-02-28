@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 /// Widget hiển thị nhiệt độ và độ ẩm môi trường (giả lập).
 class EnvironmentInfo extends StatelessWidget {
@@ -32,7 +33,7 @@ class EnvironmentInfo extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // --- Nhiệt độ ---
+          // --- Temperature ---
           Expanded(
             child: Row(
               children: [
@@ -59,13 +60,9 @@ class EnvironmentInfo extends StatelessWidget {
             ),
           ),
 
-          Container(
-            width: 1,
-            height: 40,
-            color: Colors.white24,
-          ),
+          Container(width: 1, height: 40, color: Colors.white24),
 
-          // --- Độ ẩm ---
+          // --- Humidity ---
           Expanded(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -94,6 +91,8 @@ class EnvironmentInfo extends StatelessWidget {
           ),
         ],
       ),
-    );
+    )
+        .animate(onPlay: (c) => c.repeat(reverse: true))
+        .shimmer(duration: 3000.ms, color: Colors.white.withAlpha(25));
   }
 }

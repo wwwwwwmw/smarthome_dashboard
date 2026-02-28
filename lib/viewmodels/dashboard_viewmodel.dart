@@ -1,21 +1,33 @@
 import 'dart:async';
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
+
 import '../models/device.dart';
-import '../repositories/device_repository.dart';
+import '../repositories/i_device_repository.dart';
 
 /// ViewModel chính cho màn hình Dashboard.
 ///
-/// Lắng nghe [DeviceRepository.devicesStream] và thông báo cho UI mỗi khi dữ liệu
-/// thay đổi thông qua [ChangeNotifier].
+/// Lắng nghe [IDeviceRepository.devicesStream] và thông báo cho UI mỗi khi
+/// dữ liệu thay đổi thông qua [ChangeNotifier].
 class DashboardViewModel extends ChangeNotifier {
-  final DeviceRepository _repository;
+  final IDeviceRepository _repository;
   StreamSubscription<List<Device>>? _subscription;
 
-  List<Device> _devices = [];
+  // ---------------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------------
+
+  List<Device> _devices = <Device>[];
   List<Device> get devices => _devices;
 
-  // --- Dữ liệu môi trường giả lập ---
+  bool _loading = true;
+  bool get loading => _loading;
+
+  String? _error;
+  String? get error => _error;
+
+  // --- Mock environment data ---
   double _temperature = 28.5;
   double get temperature => _temperature;
 
@@ -24,22 +36,41 @@ class DashboardViewModel extends ChangeNotifier {
 
   Timer? _envTimer;
 
+  // ---------------------------------------------------------------------------
+  // Constructor
+  // ---------------------------------------------------------------------------
+
   DashboardViewModel(this._repository) {
-    // Seed dữ liệu đồng bộ (broadcast stream mất event nếu emit trước subscribe).
+    // Seed synchronous data (broadcast stream loses events before subscribe).
     _devices = _repository.currentDevices.toList();
+    _loading = false;
     _listenToDevices();
     _startEnvironmentSimulation();
   }
 
-  /// Lắng nghe stream từ repository.
+  // ---------------------------------------------------------------------------
+  // Stream listener
+  // ---------------------------------------------------------------------------
+
   void _listenToDevices() {
-    _subscription = _repository.devicesStream.listen((deviceList) {
-      _devices = deviceList;
-      notifyListeners();
-    });
+    _subscription = _repository.devicesStream.listen(
+      (List<Device> deviceList) {
+        _devices = deviceList;
+        _loading = false;
+        _error = null;
+        notifyListeners();
+      },
+      onError: (Object err) {
+        _error = err.toString();
+        notifyListeners();
+      },
+    );
   }
 
-  /// Giả lập nhiệt độ & độ ẩm thay đổi theo thời gian thực.
+  // ---------------------------------------------------------------------------
+  // Environment simulation (realtime mock)
+  // ---------------------------------------------------------------------------
+
   void _startEnvironmentSimulation() {
     final random = Random();
     _envTimer = Timer.periodic(const Duration(seconds: 5), (_) {
@@ -49,15 +80,23 @@ class DashboardViewModel extends ChangeNotifier {
     });
   }
 
-  /// Toggle bật / tắt thiết bị.
+  // ---------------------------------------------------------------------------
+  // Public actions
+  // ---------------------------------------------------------------------------
+
+  /// Toggle device on / off.
   void toggleDevice(String deviceId) {
     _repository.toggleDevice(deviceId);
   }
 
-  /// Cập nhật giá trị (nhiệt độ AC, độ sáng đèn, tốc độ quạt).
+  /// Update numeric value (AC temp, light brightness, fan speed).
   void updateDeviceValue(String deviceId, double value) {
     _repository.updateValue(deviceId, value);
   }
+
+  // ---------------------------------------------------------------------------
+  // Lifecycle
+  // ---------------------------------------------------------------------------
 
   @override
   void dispose() {

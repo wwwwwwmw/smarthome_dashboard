@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'repositories/device_repository.dart';
+
+import 'config/repository_config.dart';
 import 'viewmodels/dashboard_viewmodel.dart';
 import 'views/screens/dashboard_screen.dart';
 
 void main() {
-  final repository = DeviceRepository();
+  final repository = RepositoryConfig.createRepository();
 
   runApp(
     ChangeNotifierProvider(

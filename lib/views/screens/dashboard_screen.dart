@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import '../../models/device.dart';
 import '../../viewmodels/dashboard_viewmodel.dart';
 import '../widgets/device_card.dart';
 import '../widgets/environment_info.dart';
 
-/// Màn hình chính – hiển thị thông tin môi trường + Grid thiết bị IoT.
+/// Main screen – environment info header + responsive device grid.
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
@@ -21,11 +23,17 @@ class DashboardScreen extends StatelessWidget {
       ),
       body: Consumer<DashboardViewModel>(
         builder: (context, vm, _) {
+          if (vm.loading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (vm.error != null) {
+            return Center(child: Text('Error: ${vm.error}'));
+          }
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: CustomScrollView(
               slivers: [
-                // --- Thông tin môi trường ---
+                // --- Environment header ---
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 20, top: 8),
@@ -36,23 +44,25 @@ class DashboardScreen extends StatelessWidget {
                   ),
                 ),
 
-                // --- Tiêu đề ---
+                // --- Section title ---
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
                       'Thiết bị (${vm.devices.length})',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style:
+                          Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                     ),
                   ),
                 ),
 
-                // --- Grid thiết bị ---
+                // --- Responsive device grid ---
                 SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                  gridDelegate:
+                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 220,
                     mainAxisSpacing: 14,
                     crossAxisSpacing: 14,
                     childAspectRatio: 0.85,
@@ -63,8 +73,10 @@ class DashboardScreen extends StatelessWidget {
                       return DeviceCard(
                         device: device,
                         onToggle: () => vm.toggleDevice(device.deviceId),
-                        onValueChanged: (val) =>
-                            vm.updateDeviceValue(device.deviceId, val),
+                        onValueChanged: device.type == DeviceType.ac
+                            ? (val) => vm.updateDeviceValue(
+                                device.deviceId, val)
+                            : null,
                       );
                     },
                     childCount: vm.devices.length,
